@@ -1,0 +1,58 @@
+/* Wishlist and account pages. Everything here is kept only in this browser. Products come from js/find-data.js */
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], { add, like, cart, wish, toast, esc, tk, bn, ask, PAGE, CARDS } = window.BC;
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, page = $('.cp').dataset.cp;
+const idBy = n => (I.find(p => p.n === String(n).split(' | ')[0]) || {}).id || '';
+const I = FIND.items.map(([id, n, t, g, price, img, was]) => ({ id, n, t, g, price, was, img: `img/${img}.webp` })), BY = Object.fromEntries(I.map(p => [p.id, p]));
+I.forEach(p => PAGE[p.id] ||= { id: p.id, bn: p.n, en: p.n, img: p.img, alt: p.n, type: p.t, price: tk(p.price), was: p.was, url: 'product.html' });
+const saved = () => wish().map(id => BY[id] || PAGE[id] && { ...PAGE[id], n: PAGE[id].en, t: PAGE[id].type, price: window.BC.num(PAGE[id].price) }).filter(Boolean), sum = l => l.reduce((a, p) => a + p.price * (p.qty || 1), 0);
+const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.500 3.800 12.400a5.400 5.400 0 0 1 8.200-7 5.400 5.400 0 0 1 8.200 7z"/></svg>', CART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20.500" r="1.400"/><circle cx="18" cy="20.500" r="1.400"/><path d="M2 3h3l2.600 12.500h11L21 7H6"/></svg>';
+const card = p => `<article class="spc-card cp-k" data-id="${esc(p.id)}"><div class="spc-art"><a aria-hidden="true" class="spc-photo" href="product.html#${esc(p.id)}" tabindex="-1"><img alt="" loading="lazy" src="${p.img}"></a><button type="button" aria-label="Save ${esc(p.n)} to wishlist" aria-pressed="${wish().includes(p.id)}" class="bc-btn spc-heart">${HEART}</button><span class="cp-ty">${esc(p.t)}</span></div><div class="spc-info"><h3><a href="product.html#${esc(p.id)}">${esc(p.n)}</a></h3><div class="spc-foot"><div class="spc-price"><strong>${tk(p.price)}</strong>${p.was ? `<del>${tk(p.was)}</del>` : ''}</div><button type="button" aria-label="Add ${esc(p.n)} to cart" class="bc-btn spc-add">${CART}<span>কার্টে নিন</span></button></div></div></article>`;
+
+/* suggestions: other products from the groups already saved or in the cart, otherwise one from each group */
+const seed = [...saved(), ...cart().map(l => I.find(p => p.n === l.name.split(' | ')[0])).filter(Boolean)], gs = [...new Set(seed.map(p => p.g))].filter(g => g != null), have = new Set(seed.map(p => p.id));
+const pool = (gs.length ? gs : [10, 3, 6, 4, 0, 5, 2, 9]).map(g => I.filter(p => p.g === g && !have.has(p.id)).reverse()), rec = []; for (let k = 0; rec.length < 8 && k < 30; k++) for (const l of pool) if (l[k] && rec.length < 8) rec.push(l[k]);
+$('.mi-r h2').textContent = gs.length ? 'এগুলোর সাথে মানাবে' : page === 'wish' ? 'এখান থেকে শুরু করুন' : 'একবার দেখে নিন'; $('.mi-r .cp-grid').innerHTML = rec.map(card).join(''); $$('.mi-r .cp-k').forEach(c => (CARDS[c.dataset.id] = [...(CARDS[c.dataset.id] || []), c]));
+
+/* ---- wishlist: a clothes line ---- */
+if (page === 'wish') {
+  const line = $('.wl-l'), empty = $('.wl-e'), foot = $('.wl-s'); let last = null;
+  const rope = '<svg viewBox="0 0 100 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q50 58 100 4" fill="none" stroke="#7a3b12" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>';
+  const draw = () => { const l = saved(), has = l.length > 0; line.hidden = foot.hidden = !has; empty.hidden = has; $('.wl-n').textContent = has ? `${bn(l.length)}টি জিনিস দড়িতে ঝুলছে` : '';
+    const inCart = new Set(cart().map(x => x.name.split(' | ')[0])), fresh = last ? l.filter(p => !last.has(p.id)).map(p => p.id) : l.map(p => p.id); last = new Set(l.map(p => p.id));
+    line.innerHTML = l.map((p, i) => `<li data-id="${esc(p.id)}" class="${fresh.includes(p.id) ? 'new' : ''}" style="--r:${[-2.4, 1.6, -1, 2.2, -1.7][i % 5]}deg;--w:${last.size === fresh.length ? i % 8 * 70 : 0}ms">${rope}<div class="wl-c"><i class="wl-p"></i><button type="button" class="wl-x" aria-label="${esc(p.n)} তালিকা থেকে সরান">✕</button><a href="product.html#${esc(p.id)}"><span><img src="${esc(p.img)}" alt=""></span><b>${esc(p.n)}</b></a><div><em>${tk(p.price)}</em><button type="button" class="wl-a${inCart.has(p.n) ? ' in' : ''}">${inCart.has(p.n) ? 'কার্টে আছে ✓' : 'কার্টে নিন'}</button></div></div></li>`).join('');
+    if (has) { const n = getComputedStyle(line).gridTemplateColumns.split(' ').length, gap = (n - l.length % n) % n; line.insertAdjacentHTML('beforeend', `<li class="wl-0" aria-hidden="true">${rope}<i class="wl-p"></i></li>`.repeat(gap)) }
+    $('b', foot).textContent = tk(sum(l)) };
+  line.onclick = e => { const li = e.target.closest('li[data-id]'), b = e.target.closest('button'); if (!li || !b) return; const p = saved().find(x => x.id === li.dataset.id);
+    if (b.matches('.wl-x')) { const go = () => { like(PAGE[p.id]); toast('তালিকা থেকে সরানো হয়েছে'); ($('.wl-x', line) || $('.mi-r .spc-heart')).focus({ preventScroll: true }) }; if (calm()) return go(); b.disabled = true; $('.wl-c', li).animate([{ transform: 'rotate(var(--r))', opacity: 1 }, { transform: 'translateY(260px) rotate(24deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.9,.5)' }).onfinish = go }
+    else if (b.matches('.in')) location.assign('cart.html'); else add({ name: p.n, img: p.img, price: p.price }) };
+  $('.wl-all').onclick = () => { const inCart = new Set(cart().map(x => x.name.split(' | ')[0])), l = saved().filter(p => !inCart.has(p.n)); l.forEach(p => add({ name: p.n, img: p.img, price: p.price }, 1, true)); toast(l.length ? `${bn(l.length)}টি পণ্য কার্টে গেছে ✓` : 'সবগুলো আগে থেকেই কার্টে আছে') };
+  $('.wl-wa').onclick = () => { const l = saved(); open('https://wa.me/?text=' + encodeURIComponent('বাবুর জন্য এগুলো পছন্দ করেছি (BABY CHOICE):\n' + l.map((p, i) => `${bn(i + 1)}. ${p.n} - ${tk(p.price)}`).join('\n') + `\nমোট ${tk(sum(l))}`), '_blank', 'noopener') };
+  document.addEventListener('bc-wish', draw); document.addEventListener('bc-cart', draw); let w = innerWidth; addEventListener('resize', () => { if (w !== innerWidth) { w = innerWidth; draw() } }); draw();
+}
+
+/* ---- account: a chest of drawers ---- */
+if (page === 'acc') {
+  const get = () => { try { return JSON.parse(localStorage.getItem('bc-html-me') || '{}') } catch { return {} } }, put = v => { try { localStorage.setItem('bc-html-me', JSON.stringify(v)); return true } catch { return false } };
+  const box = $('.ac-in'), btn = $$('[data-d]'); let now = '';
+  const pics = l => `<div class="ac-p">${l.slice(0, 6).map(p => `<a href="product.html#${esc(p.id || idBy(p.name))}" title="${esc(p.n || p.name)}"><img src="${esc(p.img)}" alt="${esc(p.n || p.name)}"></a>`).join('')}${l.length > 6 ? `<span>+${bn(l.length - 6)}</span>` : ''}</div>`, no = (t, s, a) => `<h2>${t}</h2><p>${s}</p>${a}`;
+  const go = (h, t) => `<a class="cp-go" href="${h}">${t}</a>`;
+  const IN = {
+    order: () => { const o = (() => { try { return JSON.parse(localStorage.getItem('bc-html-orders') || '[]') } catch { return [] } })(); return o.length ? `<h2>আপনার ${bn(o.length)}টি অর্ডার</h2><ul class="ac-o">${o.slice(0, 4).map(x => `<li><a href="track.html#${esc(x.no)}"><span class="ac-op">${x.lines.slice(0, 3).map(l => `<img src="${esc(l.img)}" alt="">`).join('')}</span><span><b>${esc(x.no)}</b><small>${esc(x.date)}, ${bn(x.lines.reduce((a, l) => a + l.qty, 0))}টি পণ্য</small></span><em>${tk(x.total)}</em></a></li>`).join('')}</ul>` : no('এখনো কোনো অর্ডার নেই', 'অর্ডার করলে কোনটা কোথায় আছে, এই ড্রয়ারেই দেখা যাবে।', go('offers.html', 'অফার দেখুন') + '<button type="button" class="ac-2" data-ask="আসসালামু আলাইকুম, আমার একটা অর্ডারের খবর জানতে চাই।">আগের অর্ডারের খবর নিন</button>') },
+    wish: () => { const l = saved(); return l.length ? no(`${bn(l.length)}টি জিনিস মনে ধরেছে`, `সব মিলিয়ে ${tk(sum(l))}`, pics(l) + go('wishlist.html', 'পুরো তালিকা দেখুন')) : no('এখনো কিছু জমা হয়নি', 'পণ্যের হার্টে চাপ দিলে সেটা এখানে থেকে যাবে।', go('trending.html', 'সেরা বাছাই দেখুন')) },
+    cart: () => { const l = cart(), n = l.reduce((a, x) => a + x.qty, 0); return n ? no(`কার্টে ${bn(n)}টি পণ্য`, `মোট ${tk(sum(l))}`, pics(l) + go('cart.html', 'কার্ট দেখুন')) : no('কার্ট এখনো খালি', 'যা নেবেন, এখানে জমবে।', go('categories.html', 'ক্যাটাগরি দেখুন')) },
+    addr: () => { const m = get(); return `<h2>ডেলিভারির ঠিকানা</h2><p>একবার লিখে রাখুন। শুধু এই মোবাইল বা কম্পিউটারেই থাকবে।</p><form class="ac-f"><label>নাম<input name="name" autocomplete="name" maxlength="60" required value="${esc(m.name || '')}"></label><label>মোবাইল<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required value="${esc(m.phone || '')}"></label><label class="w">পুরো ঠিকানা<textarea name="addr" rows="2" autocomplete="street-address" maxlength="200" required>${esc(m.addr || '')}</textarea></label><p class="w ac-er" role="alert"></p><button type="submit" class="cp-go">রেখে দিন</button>${m.addr ? '<button type="button" class="ac-2" data-clear>মুছে ফেলুন</button>' : ''}</form>` },
+    pay: () => no('যেভাবে টাকা দেবেন', 'কার্ডের তথ্য এখানে জমা রাখতে হবে না, অর্ডারের সময় বেছে নেবেন।', '<ul class="ac-y"><li>ক্যাশ অন ডেলিভারি</li><li>bKash</li><li>Nagad</li><li>Visa</li><li>Mastercard</li></ul>'),
+    help: () => no('কিছু জানতে চান?', 'হোয়াটসঅ্যাপে লিখুন, অথবা শোরুমে চলে আসুন।', '<button type="button" class="cp-go" data-ask="আসসালামু আলাইকুম, একটা বিষয়ে সাহায্য দরকার।">হোয়াটসঅ্যাপে লিখুন</button><a class="ac-2" href="support.html">সাপোর্ট পেজ</a><a class="ac-2" href="stores.html">শোরুমের ঠিকানা</a>') };
+  const hi = () => { const n = (get().name || '').trim(); $('.ac-t h1').innerHTML = n ? `আসসালামু আলাইকুম, <mark>${esc(n)}</mark>` : 'আপনার সবকিছু, <mark>গুছিয়ে রাখা</mark>' };
+  const tags = () => { const s = { wish: saved().length, cart: cart().reduce((a, l) => a + l.qty, 0) }; btn.forEach(b => { const i = $('i', b), k = b.dataset.d; i.hidden = !(s[k] || k === 'addr' && get().addr); i.textContent = k === 'addr' ? '✓' : bn(s[k] || 0) }) };
+  const open1 = (k, move) => { now = k; btn.forEach(b => { b.classList.toggle('open', b.dataset.d === k); b.setAttribute('aria-expanded', b.dataset.d === k) }); box.innerHTML = `<div>${IN[k]()}</div>`; if (move && innerWidth < 900) box.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'nearest' }) };
+  btn.forEach(b => b.onclick = () => open1(b.dataset.d, true));
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ask) ask(b.dataset.ask); if ('clear' in b.dataset) { put({}); hi(); tags(); open1('addr'); toast('ঠিকানা মুছে দেওয়া হয়েছে') } };
+  box.addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); const m = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, v.trim()])), d = m.phone.replace(/[০-৯]/g, x => '০১২৩৪৫৬৭৮৯'.indexOf(x)).replace(/[^\d]/g, ''), er = $('.ac-er', box);
+    if (!m.name || !m.addr) return er.textContent = 'নাম আর ঠিকানা দুটোই লিখুন।'; if (!/^(88)?01[3-9]\d{8}$/.test(d)) { er.textContent = 'মোবাইল নম্বরটা ১১ সংখ্যার হবে, শুরু ০১ দিয়ে।'; return e.target.phone.focus() }
+    if (!put(m)) return er.textContent = 'এই ব্রাউজারে তথ্য রাখা যাচ্ছে না।'; hi(); tags(); open1('addr'); toast('ঠিকানা রাখা হয়েছে ✓') });
+  const ref = k => () => { tags(); if (now === k) open1(k) }; document.addEventListener('bc-wish', ref('wish')); document.addEventListener('bc-cart', ref('cart'));
+  hi(); tags(); open1(saved().length ? 'wish' : cart().length ? 'cart' : 'order');
+}
+}

@@ -1,0 +1,24 @@
+/* Home page on phones. Runs after site.js */
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], { add, cart, esc, tk, num, bn } = window.BC, w = $('.m');
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* cart number in the header */
+const dot = $('[data-mcart]', w), count = () => { const n = cart().reduce((a, l) => a + l.qty, 0); dot.textContent = bn(n); dot.hidden = !n }; document.addEventListener('bc-cart', count); count();
+/* every category as one swipeable page: [name, picture, light, deep, link, products] */
+const S = { 'cat-feeding-essentials': ['খাওয়ানো', 'baby-feeding', '#ffe9ac', '#a65400', '৮২৫'], 'cat-diapering-and-potty': ['ডায়াপার ও পটি', 'baby-diaper', '#c4f0df', '#0a7058', '১১০'], 'cat-baby-skincare-and-bath': ['ত্বক ও গোসল', 'baby-tub', '#c2ecf8', '#0b6d88', '৩০১'], 'cat-toys-and-learning': ['খেলনা ও শেখা', 'baby-toys', '#ffdcc2', '#b0440a', '২০০'], 'cat-bedding-towels-and-baby-care': ['বিছানা, তোয়ালে ও যত্ন', 'baby-clothing', '#d3e2ff', '#1d4fb8', '৪৪৭'], 'cat-baby-shoes-and-socks': ['জুতা ও মোজা', 'ban-shoes', '#e0d8ff', '#5330c4', '৭৫'], 'cat-strollers-walkers-and-baby-gear': ['স্ট্রলার ও গিয়ার', 'baby-gear', '#ffe3bf', '#8f4a00', '১২৭'], 'cat-health-and-baby-safety': ['স্বাস্থ্য ও নিরাপত্তা', 'baby-health', '#cdf3da', '#0c7540', '৯৮'], 'cat-mom-and-maternity-care': ['মায়ের যত্ন', 'cat-mom', '#eadcff', '#7135ab', '৩৯'], 'cat-home-and-kitchen': ['হোম ও কিচেন', 'cat-home', '#c9f1ec', '#08706a', '১৯'], 'cat-gifts-and-party': ['গিফট ও পার্টি', 'cat-gifts', '#ffe9ac', '#945800', '১৪'] };
+const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', AR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const tabs = $('.m-tabs', w), pg = $('.m-pg', w), ids = Object.keys(S), P = Object.fromEntries(SHELVES.map(s => [s.id, s.products]));
+tabs.innerHTML = ids.map((k, i) => `<button type="button" role="tab" id="mt${i}" aria-controls="mp${i}" data-i="${i}"><img src="${esc(P[k][0].img)}" alt="">${S[k][0]}</button>`).join('');
+pg.innerHTML = ids.map((k, i) => { const [n, im, a, c, q] = S[k]; return `<div class="m-pn" role="tabpanel" id="mp${i}" aria-labelledby="mt${i}" style="--a:${a};--c:${c}"><a class="m-bn" href="categories_${k.slice(4)}.html"><span><b>${n}</b><small>${q}টি পণ্য, সব দেখুন ${AR}</small></span><img src="img/${im}.webp" alt="" loading="lazy"></a><div class="m-g">${P[k].map(p => `<article class="m-p" data-n="${esc(p.en)}" data-v="${num(p.price)}" data-i="${esc(p.img)}"><a href="product.html#${esc(p.id)}"><span><img src="${esc(p.img)}" alt="" loading="lazy"></span><b>${esc(p.bn)}</b></a><p><strong>${esc(p.price)}</strong></p><button type="button" class="m-add" aria-label="${esc(p.bn)}, কার্টে নিন">${PLUS}</button></article>`).join('')}</div></div>` }).join('');
+const tb = $$('button', tabs), pn = $$('.m-pn', pg); let at = -1;
+const mark = i => { if (i === at) return; at = i; tb.forEach((b, j) => { b.setAttribute('aria-selected', i === j); b.tabIndex = i === j ? 0 : -1; if (i === j) b.style.setProperty('--c', S[ids[i]][3]) }); pn.forEach((p, j) => p.inert = i !== j); tabs.scrollTo({ left: tb[i].offsetLeft - (tabs.clientWidth - tb[i].offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' }) };
+const to = i => { pg.scrollTo({ left: pn[i].offsetLeft - pn[0].offsetLeft, behavior: calm() ? 'auto' : 'smooth' }); mark(i) };
+let lock = 0; tb.forEach((b, i) => { b.onclick = () => { lock = Date.now() + 700; to(i) }; b.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = (i + d + tb.length) % tb.length; to(n); tb[n].focus({ preventScroll: true }) } } });
+pg.addEventListener('scroll', () => { if (Date.now() > lock && pn[1]) mark(Math.max(0, Math.min(pn.length - 1, Math.round(pg.scrollLeft / (pn[1].offsetLeft - pn[0].offsetLeft))))) }, { passive: true }); mark(0);
+/* add buttons */
+w.addEventListener('click', e => { const b = e.target.closest('.m-add'); if (!b) return; const a = b.closest('.m-p'); add({ name: a.dataset.n, img: a.dataset.i, price: +a.dataset.v }); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1100) });
+/* diaper size */
+const Z = [['NB', 0], ['S', 5], ['M', 7], ['L', 11], ['XL', 14], ['XXL', 17]], r = $('.m-sz input', w), size = () => { const v = +r.value; $('.m-kg', w).textContent = bn(v) + ' কেজি'; $('.m-zz', w).textContent = Z.filter(z => v >= z[1]).pop()[0]; r.style.setProperty('--p', (v - 2) / 15 * 100 + '%') }; r.oninput = size; size();
+/* the review form opens after the first star */
+const rv = $('.rv', w); $('.rv-stars', rv).addEventListener('click', () => rv.classList.add('go'));
+}
